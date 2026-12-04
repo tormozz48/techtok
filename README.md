@@ -97,7 +97,7 @@ flowchart LR
 | `ContentQueue` → Content Lambda | Eager compact-article generation + once-per-post figure mirroring, all 4 languages (D23/D36). |
 | Neon Postgres (16 tables, Drizzle) | Normalized schema — sources/source_states, posts + translations/topics/compacts/figures, users + prefs/quota/entitlement/reads/bookmarks. Table-by-table layout in [docs/DESIGN.md](docs/DESIGN.md) §6. |
 | S3 + CloudFront | Private raw-HTML archive; public mirrored images + compact JSON behind one `Router`. All three buckets expire on the same lifecycle — 90 days on `production`, 7 on `dev`. |
-| LLM provider | OpenRouter (`google/gemini-3.1-flash-lite`, D38) primary; Bedrock kept wired as a dormant, env-switchable fallback (`LLM_PROVIDER`). |
+| LLM provider | OpenRouter (`google/gemini-2.5-flash-lite`, reasoning disabled, D118) primary; Bedrock kept wired as a dormant, env-switchable fallback (`LLM_PROVIDER`). |
 | CloudWatch + SNS + Budget | Seven production-only alarms — DLQ depth (×3), Step Functions failure, API 5xx, ingest stalled, Lambda throttled — to one email-subscribed SNS topic; $25/mo budget as an infra-drift signal (D74). |
 
 ### Repository layout
@@ -239,6 +239,18 @@ pnpm grant-entitlement -- --stage dev --user-id <id> --plan plus
 ```
 
 `wipe-users` is the D68 migration path (pre-Google-identity rows carry no `sub`); `grant-entitlement` is the manual/comped path into D70's provider-agnostic entitlement layer, and the only way to reach a Plus account until Play Billing ships.
+
+### LLM model eval
+
+`pnpm eval-models` compares OpenRouter models on the real translate and compact-article prompts before changing `OPENROUTER_MODEL_ID`. It reads recent `ready` LLM posts from Postgres, live-fetches each article (robots.txt respected) and runs every post × language through every model, using the production `translateCard`/`compactArticle` code paths including the repair retry.
+
+```bash
+DATABASE_URL=<dev Neon URL> OPENROUTER_API_KEY=<key> pnpm eval-models
+pnpm eval-models -- --models google/gemini-2.5-flash-lite,openai/gpt-6-luna --posts 10 --langs ru,uk,pl
+pnpm eval-models -- --no-compact                                # translations only, much cheaper
+```
+
+Output goes to `eval-results/` (gitignored): a raw JSON file and a self-contained HTML report for blind rating. Outputs show under shuffled A/B/C labels and are rated 1–5. Ratings are stored in the browser. **Reveal** shows the per-model average score by task × language, schema-failure counts, and the run's real OpenRouter cost and latency per model. Other flags: `--offset <n>` (skip the n most recent eligible posts, for a fresh sample), `--out <dir>`, `--concurrency <n>` (default 6), and `--reasoning default|off|low`. `default` sends no reasoning parameter, the same as production. `off`/`low` set OpenRouter's `reasoning` option, because reasoning tokens are billed as output and can make a model with a lower list price cost more per call.
 
 Operational playbooks — stuck DLQs, compact-generation failures, the per-source compact kill switch, LLM spend — live in [docs/RUNBOOK.md](docs/RUNBOOK.md).
 

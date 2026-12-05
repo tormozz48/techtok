@@ -1,0 +1,194 @@
+---
+import { FREE_CARD_READS_PER_DAY, FREE_READER_OPENS_PER_DAY } from '@techtok/shared';
+import Document from '../layouts/Document.astro';
+import { SUPPORT_EMAIL, TERMS_LAST_UPDATED } from '../lib/legal';
+import { withBase } from '../lib/locale';
+
+const title = 'Terms of Service';
+const description =
+  'The terms for using TechTok, including the TechTok Plus subscription: billing, renewal, cancellation, refunds and fair use.';
+---
+
+<Document
+  title={title}
+  description={description}
+  subpath="terms/"
+  updated={TERMS_LAST_UPDATED}
+>
+  <p>
+    These terms cover your use of the TechTok app and service, including the optional
+    <strong>TechTok Plus</strong> subscription. By signing in and using the app you agree to them. If
+    you do not agree, please do not use the app.
+  </p>
+
+  <p>
+    TechTok is an independent project run by a single developer. Contact:
+    <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
+  </p>
+
+  <h2>What TechTok is</h2>
+
+  <p>
+    TechTok is a reading app for technology and science news. It collects articles from public news
+    feeds, shows a short summary of each one, and links to the original article on the publisher's
+    website.
+  </p>
+
+  <p>
+    The summaries and translations are produced automatically by AI models. They can be incomplete,
+    inaccurate or out of date, and they are not a substitute for the original article. Before relying
+    on anything you read in TechTok, check the original source.
+  </p>
+
+  <h2>Your account</h2>
+
+  <ul>
+    <li>You sign in with a Google account. You are responsible for keeping that account secure.</li>
+    <li>You must be at least 13 years old, or older if your country requires it, to use TechTok.</li>
+    <li>One account is for one person. Do not share it or resell access to it.</li>
+    <li>
+      You can delete your account at any time — see
+      <a href={withBase('delete-account/')}>how to delete your account</a>. Deleting your account
+      does <strong>not</strong> cancel a subscription; cancel it in Google Play first.
+    </li>
+  </ul>
+
+  <p>
+    How your data is handled is described in the <a href={withBase('privacy/')}>privacy policy</a>.
+  </p>
+
+  <h2>Free plan</h2>
+
+  <p>
+    TechTok is free to use. The free plan includes up to {FREE_CARD_READS_PER_DAY} article cards and
+    up to {FREE_READER_OPENS_PER_DAY} reader opens per day; both counters reset at midnight in your
+    time zone. These limits may change, and if they do, the app shows the current numbers.
+  </p>
+
+  <h2>TechTok Plus</h2>
+
+  <p>
+    TechTok Plus is an optional paid subscription that removes the daily limits of the free plan and
+    adds features that are marked as Plus in the app. What Plus includes is always described in the
+    app before you buy.
+  </p>
+
+  <h3>Price and billing</h3>
+
+  <ul>
+    <li>
+      Plus is sold through <strong>Google Play</strong>, as a monthly or a yearly subscription. The
+      price for your country, including any taxes, is shown in Google Play before you confirm.
+    </li>
+    <li>
+      Payment is taken by Google from the payment method on your Google account. TechTok never sees or
+      stores your payment details.
+    </li>
+  </ul>
+
+  <h3>Automatic renewal</h3>
+
+  <p>
+    A subscription <strong>renews automatically</strong> at the end of each period, monthly or
+    yearly, and is charged again at the then-current price, until you cancel it. If the price
+    changes, Google Play notifies you in advance as its own rules require.
+  </p>
+
+  <h3>Cancelling</h3>
+
+  <p>
+    You can cancel at any time in the Google Play app, under <strong>Payments &amp; subscriptions →
+    Subscriptions</strong>. Uninstalling the app does not cancel a subscription. After you cancel,
+    Plus stays active until the end of the period you have already paid for, and then your account
+    returns to the free plan. Your reading history and bookmarks are kept.
+  </p>
+
+  <h3>Refunds</h3>
+
+  <p>
+    Purchases are processed by Google Play, so refunds follow
+    <a href="https://support.google.com/googleplay/answer/2479637" rel="noopener">Google Play's refund policy</a>
+    and are requested through Google Play. If something went wrong with a purchase, you can also
+    email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> and it will be looked at.
+  </p>
+
+  <h3>Right of withdrawal (EU and UK)</h3>
+
+  <p>
+    If you live in the EU or the UK, you normally have 14 days to withdraw from a contract for digital
+    services. When you subscribe, you ask for Plus to start immediately. If you then withdraw within
+    14 days, you may receive a refund reduced in proportion to the time Plus was already available to
+    you. Nothing in these terms limits the mandatory consumer rights of the country you live in.
+  </p>
+
+  <h3>Fair use</h3>
+
+  <p>
+    Plus is for personal reading. Some Plus features, where each use has a real running cost, may
+    have a fair-use monthly allowance. Any such allowance is shown in the app. Automated or bulk use —
+    scripts, scraping, or reselling content — is not allowed on any plan.
+  </p>
+
+  <h2>Content and publishers</h2>
+
+  <p>
+    The original articles belong to their publishers. TechTok shows its own short summaries and links
+    to the original; it does not sell access to publishers' content. Plus pays for TechTok's own
+    features and the removal of TechTok's own limits. Sources can be added or removed at any time,
+    and the app does not guarantee that any particular publisher stays available.
+  </p>
+
+  <p>
+    If you are a publisher and want your content removed or handled differently, email
+    <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
+  </p>
+
+  <h2>Acceptable use</h2>
+
+  <p>You agree not to:</p>
+
+  <ul>
+    <li>access the service by any means other than the app, or overload it on purpose;</li>
+    <li>copy, scrape or redistribute summaries in bulk;</li>
+    <li>try to get around the daily limits, the subscription check, or any security measure.</li>
+  </ul>
+
+  <p>
+    An account that breaks these rules may be suspended or closed. If you have an active
+    subscription, you will be told why, and can contact support about it.
+  </p>
+
+  <h2>Availability and changes</h2>
+
+  <p>
+    TechTok is provided as is. It is run by one person, and while every effort is made to keep it
+    working, it may be unavailable at times, and features may change. If TechTok Plus is ever
+    discontinued, active subscribers will be told in advance, and no further renewals will be
+    charged.
+  </p>
+
+  <h2>Liability</h2>
+
+  <p>
+    To the extent the law allows, TechTok is not liable for indirect losses, or for decisions made on
+    the basis of a summary rather than the original article. Nothing in these terms excludes
+    liability that cannot be excluded by law, including for intent or gross negligence, or your
+    statutory rights as a consumer.
+  </p>
+
+  <h2>Changes to these terms</h2>
+
+  <p>
+    If these terms change, this page changes with it and the date at the top moves. Significant
+    changes that affect subscribers are also announced in the app before they take effect. If you
+    do not agree with a change, you can cancel your subscription and delete your account.
+  </p>
+
+  <h2>Contact</h2>
+
+  <p>
+    Questions about these terms, a subscription or the service:
+    <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. Privacy questions:
+    see the <a href={withBase('privacy/')}>privacy policy</a>.
+  </p>
+</Document>

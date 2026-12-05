@@ -45,6 +45,7 @@ export interface SiteStrings {
     sourceCode: string;
     license: string;
     privacy: string;
+    terms: string;
     deleteAccount: string;
     tester: string;
   };
@@ -153,6 +154,7 @@ export const SITE_COPY: Record<Language, SiteStrings> = {
       sourceCode: 'Source code',
       license: 'PolyForm Noncommercial License',
       privacy: 'Privacy',
+      terms: 'Terms',
       deleteAccount: 'Delete account',
       tester: 'Become a tester',
     },
@@ -287,6 +289,7 @@ export const SITE_COPY: Record<Language, SiteStrings> = {
       sourceCode: 'Исходный код',
       license: 'Лицензия PolyForm Noncommercial',
       privacy: 'Конфиденциальность',
+      terms: 'Условия использования',
       deleteAccount: 'Удаление аккаунта',
       tester: 'Стать тестировщиком',
     },
@@ -422,6 +425,7 @@ export const SITE_COPY: Record<Language, SiteStrings> = {
       sourceCode: 'Початковий код',
       license: 'Ліцензія PolyForm Noncommercial',
       privacy: 'Конфіденційність',
+      terms: 'Умови використання',
       deleteAccount: 'Видалення облікового запису',
       tester: 'Стати тестувальником',
     },
@@ -555,6 +559,7 @@ export const SITE_COPY: Record<Language, SiteStrings> = {
       sourceCode: 'Kod źródłowy',
       license: 'Licencja PolyForm Noncommercial',
       privacy: 'Prywatność',
+      terms: 'Regulamin',
       deleteAccount: 'Usuwanie konta',
       tester: 'Zostań testerem',
     },

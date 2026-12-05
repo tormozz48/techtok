@@ -32,7 +32,7 @@ Every user signs in with Google (D68) and sits on one of two plans:
 
 | | **Free** | **Plus** — €2.99/mo or €24.99/yr (D73) |
 |---|---|---|
-| Card reads / day | 50 | unlimited |
+| Card reads / day | 30 (D107) | unlimited |
 | Reader opens / day | 10 | unlimited |
 | Compact article (~400–600 words, 4 languages, eager) | ✅ | ✅ |
 | **Extended compact (~1,500 words, on demand)** | ❌ | ✅ (fair use: 100/mo) |

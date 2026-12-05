@@ -18,6 +18,7 @@ export function createOpenRouterProvider(apiKey: string, model: string): LlmProv
         body: JSON.stringify({
           model,
           messages: [{ role: 'user', content: prompt }],
+          reasoning: { enabled: false },
         }),
       });
       if (!response.ok) {

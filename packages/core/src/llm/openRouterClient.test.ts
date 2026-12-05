@@ -6,7 +6,7 @@ describe('createOpenRouterProvider', () => {
     vi.unstubAllGlobals();
   });
 
-  it('returns the message content on a successful response', async () => {
+  it('returns the message content and asks for no reasoning tokens', async () => {
     const fetchMock = vi.fn(
       async (_url: string, _init?: RequestInit) =>
         new Response(JSON.stringify({ choices: [{ message: { content: 'hello' } }] }), {
@@ -33,6 +33,7 @@ describe('createOpenRouterProvider', () => {
     expect(body).toEqual({
       model: 'anthropic/claude-haiku-4.5',
       messages: [{ role: 'user', content: 'a prompt' }],
+      reasoning: { enabled: false },
     });
   });
 

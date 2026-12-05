@@ -15,7 +15,6 @@ export interface SiteStrings {
     eyebrow: string;
     tagline: string;
     ctaDownload: string;
-    ctaGithub: string;
   };
   mockup: {
     screenshots: [string, string, string, string];
@@ -42,7 +41,6 @@ export interface SiteStrings {
   };
   footer: {
     tagline: string;
-    sourceCode: string;
     license: string;
     privacy: string;
     terms: string;
@@ -95,7 +93,6 @@ export const SITE_COPY: Record<Language, SiteStrings> = {
       tagline:
         'Articles condensed into short cards with AI, translated into your language — swipe through headlines, tap into a full article when one grabs you.',
       ctaDownload: 'Become a tester',
-      ctaGithub: 'View on GitHub',
     },
     mockup: {
       screenshots: ['Science feed', 'AI feed', 'Compact reader', 'Settings'],
@@ -151,7 +148,6 @@ export const SITE_COPY: Record<Language, SiteStrings> = {
     },
     footer: {
       tagline: 'TechTok — tech & science news, swiped.',
-      sourceCode: 'Source code',
       license: 'PolyForm Noncommercial License',
       privacy: 'Privacy',
       terms: 'Terms',
@@ -230,7 +226,6 @@ export const SITE_COPY: Record<Language, SiteStrings> = {
       tagline:
         'ИИ сокращает статьи до коротких карточек и переводит их на ваш язык — листайте заголовки и открывайте полную статью, если она зацепила.',
       ctaDownload: 'Стать тестировщиком',
-      ctaGithub: 'Открыть на GitHub',
     },
     mockup: {
       screenshots: ['Лента науки', 'Лента ИИ', 'Компактный ридер', 'Настройки'],
@@ -286,7 +281,6 @@ export const SITE_COPY: Record<Language, SiteStrings> = {
     },
     footer: {
       tagline: 'TechTok — новости технологий и науки одним движением.',
-      sourceCode: 'Исходный код',
       license: 'Лицензия PolyForm Noncommercial',
       privacy: 'Конфиденциальность',
       terms: 'Условия использования',
@@ -365,7 +359,6 @@ export const SITE_COPY: Record<Language, SiteStrings> = {
       tagline:
         'ШІ скорочує статті до коротких карток і перекладає їх на вашу мову — гортайте заголовки й відкривайте повну статтю, якщо вона зацікавила.',
       ctaDownload: 'Стати тестувальником',
-      ctaGithub: 'Відкрити на GitHub',
     },
     mockup: {
       screenshots: ['Стрічка науки', 'Стрічка ШІ', 'Компактний рідер', 'Налаштування'],
@@ -422,7 +415,6 @@ export const SITE_COPY: Record<Language, SiteStrings> = {
     },
     footer: {
       tagline: 'TechTok — новини технологій і науки одним рухом.',
-      sourceCode: 'Початковий код',
       license: 'Ліцензія PolyForm Noncommercial',
       privacy: 'Конфіденційність',
       terms: 'Умови використання',
@@ -501,7 +493,6 @@ export const SITE_COPY: Record<Language, SiteStrings> = {
       tagline:
         'AI skraca artykuły do krótkich kart i tłumaczy je na Twój język — przewijaj nagłówki i otwieraj cały artykuł, gdy któryś przyciągnie uwagę.',
       ctaDownload: 'Zostań testerem',
-      ctaGithub: 'Zobacz na GitHub',
     },
     mockup: {
       screenshots: ['Kanał naukowy', 'Kanał AI', 'Czytnik kompaktowy', 'Ustawienia'],
@@ -556,7 +547,6 @@ export const SITE_COPY: Record<Language, SiteStrings> = {
     },
     footer: {
       tagline: 'TechTok — wiadomości technologiczne i naukowe w jednym geście.',
-      sourceCode: 'Kod źródłowy',
       license: 'Licencja PolyForm Noncommercial',
       privacy: 'Prywatność',
       terms: 'Regulamin',

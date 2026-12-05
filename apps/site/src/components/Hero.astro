@@ -1,7 +1,6 @@
 ---
 import type { Language } from '@techtok/shared';
 import type { SiteStrings } from '../lib/copy';
-import { GITHUB_REPO_URL } from '../lib/download';
 import { localizedHref } from '../lib/locale';
 import HeroBackground from './HeroBackground.astro';
 import ScreenshotCarousel from './ScreenshotCarousel.astro';
@@ -25,7 +24,6 @@ const { lang, copy } = Astro.props;
         <a class="button button-primary" href={localizedHref(lang, 'test/')}>
           {copy.hero.ctaDownload}
         </a>
-        <a class="button button-secondary" href={GITHUB_REPO_URL} rel="noopener">{copy.hero.ctaGithub}</a>
       </div>
     </div>
     <div class="hero-visual">

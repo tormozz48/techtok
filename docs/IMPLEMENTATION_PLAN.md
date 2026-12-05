@@ -533,7 +533,7 @@ Code (tasks 1–5) is complete and verified via the unit test suite and a full `
 
 ## Phase 20 — Entitlements & quota
 
-**Goal:** the free tier is real and enforced — 50 card-reads and 10 reader-opens a day, a paywall when you hit either — and the whole paid experience is demoable on a phone **with no payment code in existence**, via manually-granted entitlements.
+**Goal:** the free tier is real and enforced — 30 card-reads and 10 reader-opens a day (D107; originally 50), a paywall when you hit either — and the whole paid experience is demoable on a phone **with no payment code in existence**, via manually-granted entitlements.
 
 **Tasks**
 
@@ -547,7 +547,7 @@ Code (tasks 1–5) is complete and verified via the unit test suite and a full `
 **Acceptance criteria**
 
 - [x] `pnpm lint && pnpm typecheck && pnpm test` green (313 files linted, 6 workspaces + `scripts/` typechecked, 52 vitest files/456 tests + 26 mobile-jest suites/143 tests); Metro bundle check passes (1805 modules, no errors).
-- [ ] **Blocked — no AWS credentials, no real device in this environment.** On a device, as a free user: read 50 cards → feed stops and the paywall appears; open 10 articles → the 11th shows the paywall, not an error. Covered at the unit level: `feed.ts`'s quota gate and `content.ts`'s 402 path are exercised indirectly via `UsersRepo.incrementQuota`/`isPlus`/`effectiveQuota` core tests, but the handlers themselves have no live-server test (matches this codebase's existing handlers-stay-thin/untested-at-the-handler-level convention).
+- [ ] **Blocked — no AWS credentials, no real device in this environment.** On a device, as a free user: read 30 cards → feed stops and the paywall appears; open 10 articles → the 11th shows the paywall, not an error. Covered at the unit level: `feed.ts`'s quota gate and `content.ts`'s 402 path are exercised indirectly via `UsersRepo.incrementQuota`/`isPlus`/`effectiveQuota` core tests, but the handlers themselves have no live-server test (matches this codebase's existing handlers-stay-thin/untested-at-the-handler-level convention).
 - [ ] **Blocked — needs a deployed API + a real client.** Quota survives app restart and is enforced server-side — verified by calling the API directly with a fresh client, not just through the UI.
 - [x] Reset fires at **local** midnight for a non-UTC timezone — verified at the unit level: `packages/core/src/entitlement/quota.test.ts` checks `nextLocalMidnightUtc`/`localDayKey` against both a positive-DST offset (Europe/Warsaw, UTC+2) and a negative offset (America/New_York, UTC-4), and `usersRepo.test.ts` exercises the actual day-rollover `UpdateCommand` conditional logic.
 - [ ] **Blocked — needs AWS credentials.** `grantEntitlement` → the same account immediately reads unlimited cards and articles, with no app reinstall. The script itself typechecks and reuses the already-tested `UsersRepo.grantEntitlement`; running it against a live table is unverified in this session.

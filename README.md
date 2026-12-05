@@ -2,7 +2,7 @@
 
 TechTok turns tech & science news into a TikTok-style swipeable feed. Articles are pulled in automatically, condensed into short cards with an LLM, and translated into your language — swipe through headlines, tap into a full compact article when one grabs you, and bookmark the rest for later. Sign in with Google and your read history, bookmarks, and preferences follow you across devices.
 
-This README covers running, developing, and deploying the project day to day. Architecture rationale and decision history live in [CLAUDE.md](CLAUDE.md), [docs/DESIGN.md](docs/DESIGN.md), and [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md). The public site — topics, sources, release history, APK download — is at [techtokapp.eu](https://techtokapp.eu/) (`apps/site`).
+This README covers running, developing, and deploying the project day to day. Architecture rationale and decision history live in [CLAUDE.md](CLAUDE.md), [docs/DESIGN.md](docs/DESIGN.md), and [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md). The public site — topics, sources, release history, the tester recruitment page and QR codes, and the privacy and account-deletion pages — is at [techtokapp.eu](https://techtokapp.eu/) (`apps/site`).
 
 **Status:** phases 0–20 and 24 are code complete; the backend runs on both the `dev` and `production` stages. The current front is the **free-first public Play launch** (phase 23, D75) — store listing, legal surface, and the 14-day closed-test clock run against the app as it exists today. Play Billing (21) and the paid extended compact (22) ship as later store updates. CLAUDE.md has the phase-by-phase table and what's maintainer-gated.
 
@@ -88,7 +88,7 @@ flowchart LR
 | Component | Role |
 |---|---|
 | `apps/mobile` | Expo/React Native app (`expo-router`): card pager, compact reader, onboarding, sign-in, settings, history, saved, stats. React Native Paper (MD3), Sentry, committed bare `android/` project (D18). |
-| `apps/site` | Public Astro site on GitHub Pages: landing page in 4 languages, topics/sources, release history, a closed-testing recruitment page (`/test/`, 4 languages) that sends testers to join the public Google Group `techtok-testers@googlegroups.com` (the Alpha track's tester list, D115) and then to the Play testing link, plus the privacy-policy and account-deletion pages Play requires. |
+| `apps/site` | Public Astro site on GitHub Pages: landing page in 4 languages (with the tester QR codes right below the hero), topics/sources, release history, a closed-testing recruitment page (`/test/`, 4 languages) that sends testers to join the public Google Group `techtok-testers@googlegroups.com` (the Alpha track's tester list, D115) and then to the Play invitation — both as buttons and QR codes, the invitation one via `/invite/`, which redirects Android devices to the Play Store listing and everything else to the web testing opt-in — plus the privacy-policy and account-deletion pages Play requires. |
 | API Gateway + JWT authorizer | Verifies a Google ID token before a request reaches a Lambda (D68). |
 | API Lambdas | One per route (`packages/functions/src/api/handlers/*`), thin over `packages/core` repos, validated by `packages/shared` zod schemas. |
 | `IngestPipeline` (Step Functions) | Fans out RSS fetching across sources on a schedule; isolates per-source failures. |
@@ -97,7 +97,7 @@ flowchart LR
 | `ContentQueue` → Content Lambda | Eager compact-article generation + once-per-post figure mirroring, all 4 languages (D23/D36). |
 | Neon Postgres (16 tables, Drizzle) | Normalized schema — sources/source_states, posts + translations/topics/compacts/figures, users + prefs/quota/entitlement/reads/bookmarks. Table-by-table layout in [docs/DESIGN.md](docs/DESIGN.md) §6. |
 | S3 + CloudFront | Private raw-HTML archive; public mirrored images + compact JSON behind one `Router`. All three buckets expire on the same lifecycle — 90 days on `production`, 7 on `dev`. |
-| LLM provider | OpenRouter (`google/gemini-3.1-flash-lite`, D38) primary; Bedrock kept wired as a dormant, env-switchable fallback (`LLM_PROVIDER`). |
+| LLM provider | OpenRouter (`google/gemini-2.5-flash-lite`, reasoning disabled, D118) primary; Bedrock kept wired as a dormant, env-switchable fallback (`LLM_PROVIDER`). |
 | CloudWatch + SNS + Budget | Seven production-only alarms — DLQ depth (×3), Step Functions failure, API 5xx, ingest stalled, Lambda throttled — to one email-subscribed SNS topic; $25/mo budget as an infra-drift signal (D74). |
 
 ### Repository layout
@@ -240,6 +240,18 @@ pnpm grant-entitlement -- --stage dev --user-id <id> --plan plus
 
 `wipe-users` is the D68 migration path (pre-Google-identity rows carry no `sub`); `grant-entitlement` is the manual/comped path into D70's provider-agnostic entitlement layer, and the only way to reach a Plus account until Play Billing ships.
 
+### LLM model eval
+
+`pnpm eval-models` compares OpenRouter models on the real translate and compact-article prompts before changing `OPENROUTER_MODEL_ID`. It reads recent `ready` LLM posts from Postgres, live-fetches each article (robots.txt respected) and runs every post × language through every model, using the production `translateCard`/`compactArticle` code paths including the repair retry.
+
+```bash
+DATABASE_URL=<dev Neon URL> OPENROUTER_API_KEY=<key> pnpm eval-models
+pnpm eval-models -- --models google/gemini-2.5-flash-lite,openai/gpt-6-luna --posts 10 --langs ru,uk,pl
+pnpm eval-models -- --no-compact                                # translations only, much cheaper
+```
+
+Output goes to `eval-results/` (gitignored): a raw JSON file and a self-contained HTML report for blind rating. Outputs show under shuffled A/B/C labels and are rated 1–5. Ratings are stored in the browser. **Reveal** shows the per-model average score by task × language, schema-failure counts, and the run's real OpenRouter cost and latency per model. Other flags: `--offset <n>` (skip the n most recent eligible posts, for a fresh sample), `--out <dir>`, `--concurrency <n>` (default 6), and `--reasoning default|off|low`. `default` sends no reasoning parameter, the same as production. `off`/`low` set OpenRouter's `reasoning` option, because reasoning tokens are billed as output and can make a model with a lower list price cost more per call.
+
 Operational playbooks — stuck DLQs, compact-generation failures, the per-source compact kill switch, LLM spend — live in [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
 ### Project domain & mail
@@ -306,7 +318,7 @@ Nine workflow files: `CI` is the entry point, seven are reusable workflows it ca
 - **`Deploy production`** ([deploy-production.yml](.github/workflows/deploy-production.yml)) — gated on E2E *and* all six checks. Same `db:migrate` + `PlayServiceAccountKey` secret set + `SeedSources` as `Deploy dev`, against production's own direct connection string. Emits the real API URL from `.sst/outputs.json` and warns (non-fatally) when `PRODUCTION_API_URL` no longer matches (D100).
 - **`mobile-version-bump`** (a job inside [ci.yml](.github/workflows/ci.yml), not its own file) — owns mobile versioning (D42/D44/D99): bumps `versionCode` and `runtimeVersion` unconditionally (D101), computes a conventional-commit semver bump for `version`/`versionName` against the last `mobile-v*` tag, and pushes to `main` with `[skip ci]` and a rebase-retry loop. Gated on `mobile-changes`'s `should_build` (D53/D109), which now fires on any `apps/mobile`/`packages/shared` change since the last release, not just native-relevant paths.
 - **`Mobile build`** ([mobile-build.yml](.github/workflows/mobile-build.yml)) — Android APK via `eas build --local` (on the runner, so **no** EAS cloud credits), publishes the JS bundle to the `preview` EAS Update channel (D60), attaches the APK to a GitHub Release with conventional-commit notes (D58), and tags it. Run standalone, it bumps the version itself.
-- **`Mobile release (Play Store)`** ([mobile-release.yml](.github/workflows/mobile-release.yml)) — the `production` `eas.json` profile as a Play-uploadable AAB, gated on the same `should_build` (D53/D98), parallel to `Mobile build` (D99). Submits to the Play `internal` track when `PlayServiceAccountKey` (D71) is set; until then the AAB is an Actions artifact only.
+- **`Mobile release (Play Store)`** ([mobile-release.yml](.github/workflows/mobile-release.yml)) — the `production` `eas.json` profile as a Play-uploadable AAB, gated on the same `should_build` (D53/D98), parallel to `Mobile build` (D99). Submits each build to both the Play `internal` track and the `alpha` closed-testing track (D116; the tester group from D115, and alpha releases go through Play review) when `PlayServiceAccountKey` (D71) is set; until then the AAB is an Actions artifact only.
 - **`Deploy site`** ([deploy-site.yml](.github/workflows/deploy-site.yml)) — builds `apps/site` to GitHub Pages, checking out `main` at full depth so the version badge and release feed see the tag the mobile build just pushed.
 - **`Release cleanup`** ([release-cleanup.yml](.github/workflows/release-cleanup.yml)) — keeps only the 3 most recent `android-build-*` releases and `mobile-v*` tags (D57).
 
@@ -332,9 +344,9 @@ Two chains run in parallel (D100). The backend chain gates each step on the last
 | `AWS_E2E_ROLE_ARN` | E2E, Mobile emulator E2E | OIDC, read/invoke only — never grant it write/deploy |
 | `NEON_DATABASE_URL_DEV_DIRECT` | Deploy dev, E2E | Direct (non-pooled) `dev` connection string; runs `pnpm db:migrate` (D92) and backs E2E's source-freshness assertion (D97). Distinct from the pooled `NeonDatabaseUrl` `sst.Secret` the Lambdas link at runtime |
 | `NEON_DATABASE_URL_PRODUCTION_DIRECT` | Deploy production | Same, for `production`; never exposed to E2E |
-| `GOOGLE_OAUTH_WEB_CLIENT_ID` | both deploys, Mobile build | Not sensitive; without it every ID token fails on audience mismatch |
+| `GOOGLE_OAUTH_WEB_CLIENT_ID` | both deploys, Mobile build, Mobile release | Not sensitive; without it every ID token fails on audience mismatch |
 | `EXPO_TOKEN` | Mobile build, Mobile release | Free Expo account; also supplies the signing credentials |
-| `SENTRY_AUTH_TOKEN` | Mobile build | Optional — its absence just skips the source-map/symbol upload |
+| `SENTRY_AUTH_TOKEN` | Mobile build, Mobile release | Optional — its absence just skips the source-map/symbol upload |
 | `PlayServiceAccountKey` | Mobile release, Deploy dev, Deploy production | Google Cloud service account JSON with Play Developer API access (D71); absent, the Play upload is skipped and the AAB stays a downloadable artifact. Both deploy workflows also set it as the SST runtime secret `POST /v1/billing/play/verify` reads (see [Backend](#backend-aws-via-sst)), from this same repository secret — one credential, no separate manual step needed once it's set here |
 | `GOOGLE_TEST_REFRESH_TOKEN`, `GOOGLE_OAUTH_WEB_CLIENT_SECRET` | E2E, Mobile emulator E2E | The authenticated suites skip cleanly until these exist |
 
@@ -345,3 +357,7 @@ No long-lived AWS keys anywhere — every AWS-touching job assumes a role via OI
 | Variable | Used by | Notes |
 |---|---|---|
 | `PRODUCTION_API_URL` | `mobile-changes`, Mobile build, Mobile release | The production API Gateway base URL, baked into every APK/AAB/OTA bundle as `EXPO_PUBLIC_API_URL`. A **variable**, not a secret: it is public by construction (extractable from any shipped APK), secrets can't be referenced in a job-level `if:`, and log masking would reduce the guard's error message to `***`. Replacing the old workflow output with it is what lets the mobile chain run in parallel with the deploy (D100). `mobile-changes` fails the mobile chain when it's unset; `Deploy production` warns when it no longer matches what it just deployed. |
+
+## License
+
+Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE): anyone may read, run, modify and share the code for any noncommercial purpose; commercial use needs separate permission from the author. `apps/mobile/LICENSE` is the Expo project template's MIT notice and covers only the parts of `apps/mobile` that come from that template.

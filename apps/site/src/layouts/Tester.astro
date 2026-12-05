@@ -1,9 +1,8 @@
 ---
 import type { Language } from '@techtok/shared';
 import { SITE_COPY } from '../lib/copy';
-import { PLAY_TESTING_URL, TESTER_GROUP_URL } from '../lib/download';
 import { SUPPORT_EMAIL } from '../lib/legal';
-import { qrSvg } from '../lib/qr';
+import TesterQrCodes from '../components/TesterQrCodes.astro';
 import Document from './Document.astro';
 
 interface Props {
@@ -12,7 +11,6 @@ interface Props {
 
 const { lang } = Astro.props;
 const copy = SITE_COPY[lang].tester;
-const qr = await qrSvg(TESTER_GROUP_URL);
 ---
 
 <Document
@@ -47,20 +45,7 @@ const qr = await qrSvg(TESTER_GROUP_URL);
     }
   </ol>
 
-  <div class="tester-panel">
-    <div class="qr-frame" set:html={qr} />
-    <div>
-      <p class="tester-qr-hint">{copy.qrHint}</p>
-      <div class="tester-actions">
-        <a class="button button-primary" href={TESTER_GROUP_URL} rel="noopener">
-          {copy.ctaJoinGroup}
-        </a>
-        <a class="button button-secondary" href={PLAY_TESTING_URL} rel="noopener">
-          {copy.ctaOptIn}
-        </a>
-      </div>
-    </div>
-  </div>
+  <TesterQrCodes lang={lang} />
 
   <h2>{copy.perksTitle}</h2>
   <p>{copy.perksBody}</p>
@@ -113,39 +98,5 @@ const qr = await qrSvg(TESTER_GROUP_URL);
 
   .steps li p {
     margin: 0;
-  }
-
-  .tester-panel {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--space-5);
-    align-items: center;
-    background: var(--navy-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: var(--space-5);
-    margin: 0 0 var(--space-5);
-  }
-
-  .tester-qr-hint {
-    margin: 0 0 var(--space-3);
-  }
-
-  .tester-actions {
-    display: flex;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-  }
-
-  @media (max-width: 640px) {
-    .tester-panel {
-      grid-template-columns: 1fr;
-      justify-items: center;
-      text-align: center;
-    }
-
-    .tester-actions {
-      justify-content: center;
-    }
   }
 </style>

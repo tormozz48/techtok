@@ -18,11 +18,13 @@
     "wipe-users": "tsx scripts/wipeUsers.ts",
     "grant-entitlement": "tsx scripts/grantEntitlement.ts",
     "check-api-url": "tsx scripts/checkProductionApiUrl.ts",
+    "eval-models": "tsx scripts/evalModels.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.4",
+    "@extractus/article-extractor": "8.1.0",
     "@techtok/core": "workspace:*",
     "@techtok/shared": "workspace:*",
     "@types/node": "22.20.1",

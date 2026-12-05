@@ -11,7 +11,7 @@ export const BEDROCK_MODEL_ID =
 
 export const LLM_PROVIDER = process.env.LLM_PROVIDER ?? 'openrouter';
 export const OPENROUTER_MODEL_ID =
-  process.env.OPENROUTER_MODEL_ID ?? 'google/gemini-3.1-flash-lite';
+  process.env.OPENROUTER_MODEL_ID ?? 'google/gemini-2.5-flash-lite';
 
 export const openRouterApiKey = new sst.Secret('OpenRouterApiKey');
 

@@ -1,6 +1,3 @@
-const REPO_URL = 'https://github.com/tormozz48/techtok';
-
-export const GITHUB_REPO_URL = REPO_URL;
 export const AUTHOR_LINKEDIN_URL = 'https://www.linkedin.com/in/andrii-kuznietsov-877a824b/';
 
 export const PLAY_TESTING_URL = 'https://play.google.com/apps/testing/com.tormozz48dev.techtok';

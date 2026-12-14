@@ -31,6 +31,10 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 const DEFAULT_PAGE_LIMIT = 50;
 
+interface ApiFetchOptions {
+  reportFailures?: boolean;
+}
+
 export interface FetchFeedPageParams {
   before?: string;
   limit?: number;
@@ -118,10 +122,11 @@ export async function postReads(postIds: string[]): Promise<void> {
 }
 
 export async function postEvents(records: ClientRecord[]): Promise<void> {
-  await apiFetch(apiUrl('/v1/events'), {
-    method: 'POST',
-    body: JSON.stringify({ records }),
-  });
+  await apiFetch(
+    apiUrl('/v1/events'),
+    { method: 'POST', body: JSON.stringify({ records }) },
+    { reportFailures: false },
+  );
 }
 
 export async function fetchHistoryPage({
@@ -224,7 +229,11 @@ function buildHeaders(init: RequestInit, requestId: string): HeadersInit {
   };
 }
 
-async function apiFetch(url: URL, init: RequestInit = {}): Promise<Response> {
+async function apiFetch(
+  url: URL,
+  init: RequestInit = {},
+  { reportFailures = true }: ApiFetchOptions = {},
+): Promise<Response> {
   const requestId = Crypto.randomUUID();
   const method = init.method ?? 'GET';
   const wasAuthenticated = useAuthStore.getState().user !== null;
@@ -232,11 +241,13 @@ async function apiFetch(url: URL, init: RequestInit = {}): Promise<Response> {
   try {
     response = await fetch(url.toString(), { ...init, headers: buildHeaders(init, requestId) });
   } catch (err) {
-    logError(
-      'api network request failed',
-      { requestId, method, path: url.pathname, ...serializeError(err) },
-      err,
-    );
+    if (reportFailures) {
+      logError(
+        'api network request failed',
+        { requestId, method, path: url.pathname, ...serializeError(err) },
+        err,
+      );
+    }
     throw err;
   }
 
@@ -255,13 +266,22 @@ async function apiFetch(url: URL, init: RequestInit = {}): Promise<Response> {
       code = body.error?.code;
       message = body.error?.message ?? message;
     } catch {}
-    logError('api request failed', {
-      requestId,
-      method,
-      path: url.pathname,
-      status: response.status,
-      code,
-    });
+    if (reportFailures) {
+      logError(
+        'api request failed',
+        { requestId, method, path: url.pathname, status: response.status, code },
+        undefined,
+        {
+          fingerprint: ['api request failed', method, String(response.status)],
+          tags: {
+            apiMethod: method,
+            apiPath: url.pathname,
+            apiStatus: String(response.status),
+            apiErrorCode: code ?? 'none',
+          },
+        },
+      );
+    }
     throw new ApiError(response.status, code, message);
   }
   return response;

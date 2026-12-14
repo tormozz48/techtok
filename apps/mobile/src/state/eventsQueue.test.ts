@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/react-native';
 import { beforeEach, describe, expect, it, type MockedFunction, vi } from 'vitest';
 import { postEvents } from '@/api/client';
 import { flushEventsQueue, logError, logEvent } from './eventsQueue';
@@ -7,11 +8,18 @@ vi.mock('@/api/client', () => ({
   postEvents: vi.fn(),
 }));
 
+const authState = vi.hoisted(() => ({ user: null as { idToken: string } | null }));
+
+vi.mock('./authStore', () => ({
+  useAuthStore: { getState: () => authState },
+}));
+
 const mockPostEvents = postEvents as MockedFunction<typeof postEvents>;
 
 beforeEach(() => {
   storage.clearAll();
   mockPostEvents.mockReset();
+  authState.user = { idToken: 'id-token' };
 });
 
 describe('logEvent / logError', () => {
@@ -19,12 +27,41 @@ describe('logEvent / logError', () => {
     logEvent('card_settled', { postId: 'post-1' });
     expect(mockPostEvents).not.toHaveBeenCalled();
   });
+
+  it('passes a Sentry fingerprint and tags through when grouping is given', () => {
+    logError('api request failed', { status: 401 }, undefined, {
+      fingerprint: ['api request failed', 'POST', '401'],
+      tags: { apiPath: '/v1/events' },
+    });
+
+    expect(Sentry.captureMessage).toHaveBeenCalledWith('api request failed', {
+      level: 'error',
+      extra: { status: 401 },
+      tags: { apiPath: '/v1/events' },
+      fingerprint: ['api request failed', 'POST', '401'],
+    });
+  });
 });
 
 describe('flushEventsQueue', () => {
   it('does nothing when the queue is empty', async () => {
     await flushEventsQueue();
     expect(mockPostEvents).not.toHaveBeenCalled();
+  });
+
+  it('holds queued records while signed out and sends them once signed in', async () => {
+    mockPostEvents.mockResolvedValue(undefined);
+    authState.user = null;
+    logEvent('auth_restored', { status: 'signedOut' });
+
+    await flushEventsQueue();
+    expect(mockPostEvents).not.toHaveBeenCalled();
+
+    authState.user = { idToken: 'id-token' };
+    await flushEventsQueue();
+    expect(mockPostEvents).toHaveBeenCalledWith([
+      expect.objectContaining({ kind: 'event', name: 'auth_restored' }),
+    ]);
   });
 
   it('sends queued records and clears the queue on success', async () => {

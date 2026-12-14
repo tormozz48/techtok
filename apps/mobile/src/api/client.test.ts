@@ -1,6 +1,7 @@
 import type { ContentResponse, FeedResponse } from '@techtok/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, fetchFeedPage, fetchPostContent } from './client';
+import { logError } from '@/state/logStore';
+import { ApiError, fetchFeedPage, fetchPostContent, postEvents } from './client';
 
 vi.hoisted(() => {
   process.env.EXPO_PUBLIC_API_URL = 'https://api.test';
@@ -47,6 +48,7 @@ const ENTITLEMENT_INVALIDATION = { queryKey: ['entitlement'] };
 beforeEach(() => {
   mockInvalidateQueries.mockReset();
   fetchMock.mockReset();
+  vi.mocked(logError).mockReset();
 });
 
 describe('entitlement snapshot refresh when the server reports a quota cap', () => {
@@ -96,5 +98,44 @@ describe('entitlement snapshot refresh when the server reports a quota cap', () 
     await expect(fetchPostContent('post-1', 'en')).rejects.toThrow(ApiError);
 
     expect(mockInvalidateQueries).not.toHaveBeenCalled();
+  });
+});
+
+describe('failed request reporting', () => {
+  it('groups a failed request in Sentry by method and status, tagged with its path', async () => {
+    fetchMock.mockResolvedValue(errorResponse(500, 'internal'));
+
+    await expect(fetchFeedPage()).rejects.toThrow(ApiError);
+
+    expect(logError).toHaveBeenCalledWith(
+      'api request failed',
+      expect.objectContaining({ method: 'GET', path: '/v1/feed', status: 500, code: 'internal' }),
+      undefined,
+      {
+        fingerprint: ['api request failed', 'GET', '500'],
+        tags: {
+          apiMethod: 'GET',
+          apiPath: '/v1/feed',
+          apiStatus: '500',
+          apiErrorCode: 'internal',
+        },
+      },
+    );
+  });
+
+  it('does not report a rejected events upload, which would re-queue itself', async () => {
+    fetchMock.mockResolvedValue(errorResponse(401, 'unauthorized'));
+
+    await expect(postEvents([])).rejects.toThrow(ApiError);
+
+    expect(logError).not.toHaveBeenCalled();
+  });
+
+  it('does not report an events upload that never reached the server', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Network request failed'));
+
+    await expect(postEvents([])).rejects.toThrow(TypeError);
+
+    expect(logError).not.toHaveBeenCalled();
   });
 });

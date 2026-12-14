@@ -5,6 +5,11 @@ import { EVENTS_QUEUE_KEY } from './storageKeys';
 
 const MAX_QUEUED_RECORDS = 200;
 
+export interface SentryGrouping {
+  fingerprint: string[];
+  tags: Record<string, string>;
+}
+
 export function loadQueue(): ClientRecord[] {
   const raw = storage.getString(EVENTS_QUEUE_KEY);
   if (!raw) return [];
@@ -39,16 +44,23 @@ export function logError(
   message: string,
   context?: Record<string, unknown>,
   error?: unknown,
+  grouping?: SentryGrouping,
 ): void {
   enqueue({ kind: 'log', level: 'error', message, context, occurredAt: new Date().toISOString() });
   if (error instanceof Error) {
     Sentry.captureException(error, {
       level: 'error',
-      tags: { logMessage: message },
+      tags: { logMessage: message, ...grouping?.tags },
       extra: context,
+      fingerprint: grouping?.fingerprint,
     });
   } else {
-    Sentry.captureMessage(message, { level: 'error', extra: context });
+    Sentry.captureMessage(message, {
+      level: 'error',
+      extra: context,
+      tags: grouping?.tags,
+      fingerprint: grouping?.fingerprint,
+    });
   }
 }
 

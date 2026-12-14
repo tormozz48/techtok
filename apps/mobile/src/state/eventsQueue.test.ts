@@ -7,11 +7,18 @@ vi.mock('@/api/client', () => ({
   postEvents: vi.fn(),
 }));
 
+const authState = vi.hoisted(() => ({ user: { idToken: 'token' } as { idToken: string } | null }));
+
+vi.mock('./authStore', () => ({
+  useAuthStore: { getState: () => authState },
+}));
+
 const mockPostEvents = postEvents as MockedFunction<typeof postEvents>;
 
 beforeEach(() => {
   storage.clearAll();
   mockPostEvents.mockReset();
+  authState.user = { idToken: 'token' };
 });
 
 describe('logEvent / logError', () => {
@@ -39,6 +46,21 @@ describe('flushEventsQueue', () => {
     expect(mockPostEvents).toHaveBeenCalledWith([
       expect.objectContaining({ kind: 'event', name: 'card_settled' }),
       expect.objectContaining({ kind: 'log', level: 'error', message: 'feed fetch failed' }),
+    ]);
+  });
+
+  it('holds queued records while signed out and sends them after sign-in', async () => {
+    mockPostEvents.mockResolvedValue(undefined);
+    authState.user = null;
+    logEvent('onboarding_started');
+
+    await flushEventsQueue();
+    expect(mockPostEvents).not.toHaveBeenCalled();
+
+    authState.user = { idToken: 'token' };
+    await flushEventsQueue();
+    expect(mockPostEvents).toHaveBeenCalledWith([
+      expect.objectContaining({ kind: 'event', name: 'onboarding_started' }),
     ]);
   });
 

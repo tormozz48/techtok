@@ -1,5 +1,6 @@
 import { AppState } from 'react-native';
 import { postEvents } from '@/api/client';
+import { useAuthStore } from './authStore';
 import { loadQueue, saveQueue } from './logStore';
 
 const FLUSH_INTERVAL_MS = 15000;
@@ -10,6 +11,7 @@ let started = false;
 export { logError, logEvent, serializeError } from './logStore';
 
 export async function flushEventsQueue(): Promise<void> {
+  if (useAuthStore.getState().user === null) return;
   const queue = loadQueue();
   if (queue.length === 0) return;
 

@@ -57,6 +57,12 @@ vi.mock('expo-localization', () => ({
   getLocales: vi.fn(() => [{ languageCode: 'en' }]),
 }));
 
+vi.mock('expo-network', () => ({
+  NetworkStateType: { WIFI: 'WIFI', CELLULAR: 'CELLULAR', NONE: 'NONE', UNKNOWN: 'UNKNOWN' },
+  getNetworkStateAsync: vi.fn().mockResolvedValue({ type: 'WIFI', isConnected: true }),
+  addNetworkStateListener: vi.fn(() => ({ remove: vi.fn() })),
+}));
+
 vi.mock('expo-speech', () => ({
   speak: vi.fn(),
   stop: vi.fn().mockResolvedValue(undefined),
@@ -78,6 +84,15 @@ vi.mock('@react-native-google-signin/google-signin', () => ({
   isNoSavedCredentialFoundResponse: (response: { type: string }) =>
     response.type === 'noSavedCredentialFound',
   isCancelledResponse: (response: { type: string }) => response.type === 'cancelled',
+  isErrorWithCode: (error: unknown) =>
+    error instanceof Error && typeof (error as { code?: unknown }).code === 'string',
+  statusCodes: {
+    SIGN_IN_CANCELLED: '12501',
+    IN_PROGRESS: 'ASYNC_OP_IN_PROGRESS',
+    PLAY_SERVICES_NOT_AVAILABLE: 'PLAY_SERVICES_NOT_AVAILABLE',
+    SIGN_IN_REQUIRED: '4',
+    NULL_PRESENTER: 'NULL_PRESENTER',
+  },
 }));
 
 vi.mock('expo-iap', () => ({

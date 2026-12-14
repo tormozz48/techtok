@@ -1,15 +1,19 @@
 import {
   GoogleSignin,
+  isErrorWithCode,
   isNoSavedCredentialFoundResponse,
   isSuccessResponse,
+  statusCodes,
 } from '@react-native-google-signin/google-signin';
+import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { isE2eAuthEnabled } from './e2eAuth';
 import { logError, logEvent, serializeError } from './eventsQueue';
+import { addNetworkRestoredListener } from './network';
 import { clearUserScopedState } from './sessionReset';
 
 export interface AuthUser {
-  readonly idToken: string;
+  readonly idToken: string | null;
   readonly email: string | null;
   readonly name: string | null;
 }
@@ -24,9 +28,31 @@ interface AuthState {
   refreshToken: () => Promise<string | null>;
 }
 
+type SilentSignInResult =
+  | { readonly kind: 'signedIn'; readonly user: AuthUser }
+  | { readonly kind: 'noSavedCredential' }
+  | { readonly kind: 'deferred' };
+
+const TRANSIENT_GOOGLE_STATUS_CODES: ReadonlySet<string> = new Set(
+  Object.values({
+    NETWORK_ERROR: '7',
+    INTERNAL_ERROR: '8',
+    INTERRUPTED: '14',
+    TIMEOUT: '15',
+    CANCELED: '16',
+    API_NOT_CONNECTED: '17',
+    RECONNECTION_TIMED_OUT_DURING_UPDATE: '21',
+    RECONNECTION_TIMED_OUT: '22',
+  }),
+);
+
 let configured = false;
 
-let silentSignInAttempt: Promise<AuthUser | null> | null = null;
+let silentSignInAttempt: Promise<SilentSignInResult> | null = null;
+
+let silentSignInRetryPending = false;
+
+let silentSignInRetryWatchStarted = false;
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   status: 'loading',
@@ -50,9 +76,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ status: 'signedOut', user: null });
       return;
     }
-    const user = await silentSignIn();
-    set(user ? { status: 'signedIn', user } : { status: 'signedOut', user: null });
-    logEvent('auth_restored', { status: user ? 'signedIn' : 'signedOut' });
+    const result = await silentSignIn();
+    if (result.kind === 'noSavedCredential') {
+      set({ status: 'signedOut', user: null });
+      logEvent('auth_restored', { status: 'signedOut' });
+      return;
+    }
+    if (result.kind === 'deferred') {
+      set({ status: 'signedIn', user: cachedAuthUser() });
+      logEvent('auth_restored', { status: 'signedIn', deferred: true });
+      return;
+    }
+    set({ status: 'signedIn', user: result.user });
+    logEvent('auth_restored', { status: 'signedIn' });
   },
 
   signIn: async () => {
@@ -79,6 +115,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signOut: async () => {
+    silentSignInRetryPending = false;
     if (isE2eAuthEnabled()) {
       await clearUserScopedState();
       set({ status: 'signedOut', user: null });
@@ -99,13 +136,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   refreshToken: async () => {
     if (isE2eAuthEnabled()) return get().user?.idToken ?? null;
-    const user = await silentSignIn();
-    if (!user) {
+    const result = await silentSignIn();
+    if (result.kind === 'noSavedCredential') {
       set({ status: 'signedOut', user: null });
       return null;
     }
-    set({ status: 'signedIn', user });
-    return user.idToken;
+    if (result.kind === 'deferred') return null;
+    set({ status: 'signedIn', user: result.user });
+    return result.user.idToken;
   },
 }));
 
@@ -137,21 +175,61 @@ function toAuthUser(
   return { idToken, email: user.email, name: user.name };
 }
 
-function silentSignIn(): Promise<AuthUser | null> {
-  silentSignInAttempt ??= attemptSilentSignIn().finally(() => {
-    silentSignInAttempt = null;
-  });
+function cachedAuthUser(): AuthUser {
+  const cached = GoogleSignin.getCurrentUser();
+  return {
+    idToken: cached?.idToken ?? null,
+    email: cached?.user.email ?? null,
+    name: cached?.user.name ?? null,
+  };
+}
+
+function silentSignIn(): Promise<SilentSignInResult> {
+  silentSignInAttempt ??= attemptSilentSignIn()
+    .then((result) => {
+      if (result.kind === 'deferred') watchForSilentSignInRetry();
+      else silentSignInRetryPending = false;
+      return result;
+    })
+    .finally(() => {
+      silentSignInAttempt = null;
+    });
   return silentSignInAttempt;
 }
 
-async function attemptSilentSignIn(): Promise<AuthUser | null> {
+async function attemptSilentSignIn(): Promise<SilentSignInResult> {
   try {
     ensureConfigured();
     const response = await GoogleSignin.signInSilently();
-    if (isNoSavedCredentialFoundResponse(response)) return null;
-    return toAuthUser(response.data.idToken, response.data.user);
+    if (isNoSavedCredentialFoundResponse(response)) return { kind: 'noSavedCredential' };
+    return { kind: 'signedIn', user: toAuthUser(response.data.idToken, response.data.user) };
   } catch (error) {
-    logError('silent sign-in failed', serializeError(error), error);
-    return null;
+    if (isTransientSignInError(error)) {
+      logEvent('auth_silent_sign_in_deferred', { code: error.code });
+    } else {
+      logError('silent sign-in failed', serializeError(error), error);
+    }
+    return { kind: 'deferred' };
   }
+}
+
+function isTransientSignInError(error: unknown): error is Error & { code: string } {
+  if (!isErrorWithCode(error)) return false;
+  return error.code === statusCodes.IN_PROGRESS || TRANSIENT_GOOGLE_STATUS_CODES.has(error.code);
+}
+
+function watchForSilentSignInRetry(): void {
+  silentSignInRetryPending = true;
+  if (silentSignInRetryWatchStarted) return;
+  silentSignInRetryWatchStarted = true;
+  addNetworkRestoredListener(retryPendingSilentSignIn);
+  AppState.addEventListener('change', (state) => {
+    if (state === 'active') retryPendingSilentSignIn();
+  });
+}
+
+function retryPendingSilentSignIn(): void {
+  if (!silentSignInRetryPending) return;
+  if (useAuthStore.getState().status !== 'signedIn') return;
+  void useAuthStore.getState().refreshToken();
 }

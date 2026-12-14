@@ -1,6 +1,7 @@
 import type { ContentResponse, FeedResponse } from '@techtok/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, fetchFeedPage, fetchPostContent } from './client';
+import { logError } from '@/state/logStore';
+import { ApiError, fetchFeedPage, fetchPostContent, postEvents } from './client';
 
 vi.hoisted(() => {
   process.env.EXPO_PUBLIC_API_URL = 'https://api.test';
@@ -25,7 +26,10 @@ vi.mock('@/state/deviceLanguage', () => ({
   detectDeviceTimezone: () => 'Europe/Warsaw',
 }));
 
-vi.mock('@/state/logStore', () => ({ logError: vi.fn() }));
+vi.mock('@/state/logStore', () => ({
+  logError: vi.fn(),
+  serializeError: (err: unknown) => ({ message: String(err) }),
+}));
 
 function okResponse(body: unknown): Response {
   return { ok: true, status: 200, json: async () => body } as unknown as Response;
@@ -47,6 +51,33 @@ const ENTITLEMENT_INVALIDATION = { queryKey: ['entitlement'] };
 beforeEach(() => {
   mockInvalidateQueries.mockReset();
   fetchMock.mockReset();
+  vi.mocked(logError).mockReset();
+});
+
+describe('failure logging', () => {
+  it('logs a failed API request', async () => {
+    fetchMock.mockResolvedValueOnce(errorResponse(500, 'INTERNAL'));
+
+    await expect(fetchFeedPage()).rejects.toBeInstanceOf(ApiError);
+    expect(logError).toHaveBeenCalledWith(
+      'api request failed',
+      expect.objectContaining({ path: '/v1/feed', status: 500 }),
+    );
+  });
+
+  it('does not log a rejected events upload, so the failure is not queued back into it', async () => {
+    fetchMock.mockResolvedValueOnce(errorResponse(401, 'UNAUTHORIZED'));
+
+    await expect(postEvents([])).rejects.toBeInstanceOf(ApiError);
+    expect(logError).not.toHaveBeenCalled();
+  });
+
+  it('does not log an events upload that never reached the server', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Network request failed'));
+
+    await expect(postEvents([])).rejects.toThrow('Network request failed');
+    expect(logError).not.toHaveBeenCalled();
+  });
 });
 
 describe('entitlement snapshot refresh when the server reports a quota cap', () => {

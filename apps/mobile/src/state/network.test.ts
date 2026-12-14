@@ -52,4 +52,46 @@ describe('network', () => {
 
     expect(Network.addNetworkStateListener).toHaveBeenCalledTimes(1);
   });
+
+  it('notifies restored-network listeners only on an offline-to-online transition', async () => {
+    const Network = await import('expo-network');
+    let listener: ((event: { type: string; isConnected?: boolean }) => void) | undefined;
+    (Network.addNetworkStateListener as Mock).mockImplementation((cb: typeof listener) => {
+      listener = cb;
+      return { remove() {} };
+    });
+    (Network.getNetworkStateAsync as Mock).mockReturnValue(new Promise(() => undefined));
+    const { addNetworkRestoredListener, startNetworkMonitoring } = await import('./network');
+    const onRestored = vi.fn();
+    addNetworkRestoredListener(onRestored);
+
+    startNetworkMonitoring();
+    listener?.({ type: 'WIFI', isConnected: true });
+    listener?.({ type: 'NONE', isConnected: false });
+    listener?.({ type: 'NONE', isConnected: false });
+    listener?.({ type: 'CELLULAR', isConnected: true });
+    listener?.({ type: 'WIFI', isConnected: true });
+
+    expect(onRestored).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops notifying a restored-network listener once it is removed', async () => {
+    const Network = await import('expo-network');
+    let listener: ((event: { type: string; isConnected?: boolean }) => void) | undefined;
+    (Network.addNetworkStateListener as Mock).mockImplementation((cb: typeof listener) => {
+      listener = cb;
+      return { remove() {} };
+    });
+    (Network.getNetworkStateAsync as Mock).mockReturnValue(new Promise(() => undefined));
+    const { addNetworkRestoredListener, startNetworkMonitoring } = await import('./network');
+    const onRestored = vi.fn();
+    const remove = addNetworkRestoredListener(onRestored);
+
+    startNetworkMonitoring();
+    listener?.({ type: 'NONE', isConnected: false });
+    remove();
+    listener?.({ type: 'WIFI', isConnected: true });
+
+    expect(onRestored).not.toHaveBeenCalled();
+  });
 });

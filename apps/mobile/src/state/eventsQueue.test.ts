@@ -8,7 +8,7 @@ vi.mock('@/api/client', () => ({
   postEvents: vi.fn(),
 }));
 
-const authState = vi.hoisted(() => ({ user: null as { idToken: string } | null }));
+const authState = vi.hoisted(() => ({ user: null as { idToken: string | null } | null }));
 
 vi.mock('./authStore', () => ({
   useAuthStore: { getState: () => authState },
@@ -62,6 +62,15 @@ describe('flushEventsQueue', () => {
     expect(mockPostEvents).toHaveBeenCalledWith([
       expect.objectContaining({ kind: 'event', name: 'auth_restored' }),
     ]);
+  });
+
+  it('holds queued records while the signed-in user has no ID token yet', async () => {
+    authState.user = { idToken: null };
+    logEvent('card_settled', { postId: 'post-1' });
+
+    await flushEventsQueue();
+
+    expect(mockPostEvents).not.toHaveBeenCalled();
   });
 
   it('sends queued records and clears the queue on success', async () => {

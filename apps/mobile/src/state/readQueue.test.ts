@@ -7,11 +7,18 @@ vi.mock('@/api/client', () => ({
   postReads: vi.fn(),
 }));
 
+const authState = vi.hoisted(() => ({ user: null as { idToken: string | null } | null }));
+
+vi.mock('./authStore', () => ({
+  useAuthStore: { getState: () => authState },
+}));
+
 const mockPostReads = postReads as MockedFunction<typeof postReads>;
 
 beforeEach(() => {
   storage.clearAll();
   mockPostReads.mockReset();
+  authState.user = { idToken: 'id-token' };
 });
 
 describe('enqueueRead', () => {
@@ -36,6 +43,19 @@ describe('flushReadQueue', () => {
   it('does nothing when the queue is empty', async () => {
     await flushReadQueue();
     expect(mockPostReads).not.toHaveBeenCalled();
+  });
+
+  it('holds queued reads until the user has an ID token', async () => {
+    mockPostReads.mockResolvedValue(undefined);
+    authState.user = { idToken: null };
+    enqueueRead('post-1');
+
+    await flushReadQueue();
+    expect(mockPostReads).not.toHaveBeenCalled();
+
+    authState.user = { idToken: 'id-token' };
+    await flushReadQueue();
+    expect(mockPostReads).toHaveBeenCalledWith(['post-1']);
   });
 
   it('sends queued postIds and clears the queue on success', async () => {

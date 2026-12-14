@@ -1,5 +1,6 @@
 import { AppState } from 'react-native';
 import { postReads } from '@/api/client';
+import { useAuthStore } from './authStore';
 import { storage } from './storage';
 import { READ_QUEUE_KEY } from './storageKeys';
 
@@ -20,6 +21,7 @@ export function enqueueRead(postId: string): void {
 }
 
 export async function flushReadQueue(): Promise<void> {
+  if (!useAuthStore.getState().user?.idToken) return;
   const queue = loadQueue();
   if (queue.length === 0) return;
 

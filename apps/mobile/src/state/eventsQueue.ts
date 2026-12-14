@@ -11,7 +11,7 @@ let started = false;
 export { logError, logEvent, serializeError } from './logStore';
 
 export async function flushEventsQueue(): Promise<void> {
-  if (useAuthStore.getState().user === null) return;
+  if (!useAuthStore.getState().user?.idToken) return;
   const queue = loadQueue();
   if (queue.length === 0) return;
 

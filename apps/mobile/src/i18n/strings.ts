@@ -33,6 +33,8 @@ export interface ChromeStrings {
     hapticsHint: string;
     sourcesSectionTitle: string;
     sourcesHint: string;
+    rateLabel: string;
+    privacyLabel: string;
   };
   build: {
     sectionTitle: string;
@@ -51,6 +53,14 @@ export interface ChromeStrings {
     hintAll: string;
     hintSome: (selected: number, total: number) => string;
     cta: string;
+    next: string;
+    skip: string;
+    tourSwipeTitle: string;
+    tourSwipeBody: string;
+    tourListenTitle: string;
+    tourListenBody: string;
+    tourSaveTitle: string;
+    tourSaveBody: string;
   };
   auth: {
     title: string;
@@ -186,6 +196,8 @@ export const STRINGS: Record<Language, ChromeStrings> = {
       hapticsHint: 'Buzz when a card is marked read.',
       sourcesSectionTitle: 'Sources',
       sourcesHint: 'Tap a source to mute it — muted sources are hidden from your feed.',
+      rateLabel: 'Rate TechTok',
+      privacyLabel: 'Privacy policy',
     },
     build: {
       sectionTitle: 'Build',
@@ -204,6 +216,15 @@ export const STRINGS: Record<Language, ChromeStrings> = {
       hintAll: 'Pick the topics you care about, or leave everything on to see it all.',
       hintSome: (selected, total) => `Showing ${selected} of ${total} topics.`,
       cta: 'Get started',
+      next: 'Next',
+      skip: 'Skip',
+      tourSwipeTitle: 'Swipe through cards',
+      tourSwipeBody:
+        'Swipe up for the next story. Each card is a short summary with why it matters.',
+      tourListenTitle: 'Listen instead of reading',
+      tourListenBody: 'Tap the speaker on a card or in the reader to hear it read aloud.',
+      tourSaveTitle: 'Save what you like',
+      tourSaveBody: 'Tap the bookmark to keep a story. Find it later under Saved.',
     },
     auth: {
       title: 'Welcome to TechTok',
@@ -338,6 +359,8 @@ export const STRINGS: Record<Language, ChromeStrings> = {
       hapticsHint: 'Вибрировать, когда карточка отмечена прочитанной.',
       sourcesSectionTitle: 'Источники',
       sourcesHint: 'Нажмите на источник, чтобы скрыть его из ленты.',
+      rateLabel: 'Оценить TechTok',
+      privacyLabel: 'Политика конфиденциальности',
     },
     build: {
       sectionTitle: 'Сборка',
@@ -356,6 +379,16 @@ export const STRINGS: Record<Language, ChromeStrings> = {
       hintAll: 'Выберите интересные вам темы или оставьте всё включённым.',
       hintSome: (selected, total) => `Показано ${selected} из ${total} тем.`,
       cta: 'Начать',
+      next: 'Далее',
+      skip: 'Пропустить',
+      tourSwipeTitle: 'Листайте карточки',
+      tourSwipeBody:
+        'Свайп вверх открывает следующую новость. Каждая карточка — короткое резюме и «почему это важно».',
+      tourListenTitle: 'Слушайте вместо чтения',
+      tourListenBody: 'Нажмите на динамик на карточке или в читалке, чтобы услышать текст вслух.',
+      tourSaveTitle: 'Сохраняйте нужное',
+      tourSaveBody:
+        'Нажмите на закладку, чтобы сохранить новость. Потом найдёте её в «Сохранённом».',
     },
     auth: {
       title: 'Добро пожаловать в TechTok',
@@ -490,6 +523,8 @@ export const STRINGS: Record<Language, ChromeStrings> = {
       hapticsHint: 'Вібрувати, коли картку позначено прочитаною.',
       sourcesSectionTitle: 'Джерела',
       sourcesHint: 'Торкніться джерела, щоб приховати його зі стрічки.',
+      rateLabel: 'Оцінити TechTok',
+      privacyLabel: 'Політика конфіденційності',
     },
     build: {
       sectionTitle: 'Збірка',
@@ -508,6 +543,15 @@ export const STRINGS: Record<Language, ChromeStrings> = {
       hintAll: 'Оберіть теми, які вам цікаві, або залиште все увімкненим.',
       hintSome: (selected, total) => `Показано ${selected} з ${total} тем.`,
       cta: 'Почати',
+      next: 'Далі',
+      skip: 'Пропустити',
+      tourSwipeTitle: 'Гортайте картки',
+      tourSwipeBody:
+        'Свайп угору відкриває наступну новину. Кожна картка — коротке резюме і «чому це важливо».',
+      tourListenTitle: 'Слухайте замість читання',
+      tourListenBody: 'Торкніться динаміка на картці або в читалці, щоб почути текст уголос.',
+      tourSaveTitle: 'Зберігайте потрібне',
+      tourSaveBody: 'Торкніться закладки, щоб зберегти новину. Потім знайдете її в «Збережених».',
     },
     auth: {
       title: 'Ласкаво просимо до TechTok',
@@ -642,6 +686,8 @@ export const STRINGS: Record<Language, ChromeStrings> = {
       hapticsHint: 'Wibruj, gdy karta zostanie oznaczona jako przeczytana.',
       sourcesSectionTitle: 'Źródła',
       sourcesHint: 'Dotknij źródła, aby ukryć je z kanału.',
+      rateLabel: 'Oceń TechTok',
+      privacyLabel: 'Polityka prywatności',
     },
     build: {
       sectionTitle: 'Kompilacja',
@@ -660,6 +706,15 @@ export const STRINGS: Record<Language, ChromeStrings> = {
       hintAll: 'Wybierz interesujące Cię tematy albo zostaw wszystkie włączone.',
       hintSome: (selected, total) => `Wyświetlono ${selected} z ${total} tematów.`,
       cta: 'Zaczynajmy',
+      next: 'Dalej',
+      skip: 'Pomiń',
+      tourSwipeTitle: 'Przeglądaj karty',
+      tourSwipeBody:
+        'Przesuń w górę, aby zobaczyć kolejną wiadomość. Każda karta to krótkie streszczenie i „dlaczego to ważne”.',
+      tourListenTitle: 'Słuchaj zamiast czytać',
+      tourListenBody: 'Dotknij głośnika na karcie lub w czytniku, aby odsłuchać tekst.',
+      tourSaveTitle: 'Zapisuj, co lubisz',
+      tourSaveBody: 'Dotknij zakładki, aby zachować wiadomość. Znajdziesz ją później w Zapisanych.',
     },
     auth: {
       title: 'Witamy w TechTok',

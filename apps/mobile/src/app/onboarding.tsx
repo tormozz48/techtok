@@ -1,10 +1,11 @@
 import type { Language, Topic } from '@techtok/shared';
 import { router } from 'expo-router';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Button } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LanguagePicker } from '@/components/LanguagePicker';
+import { OnboardingTour } from '@/components/OnboardingTour';
 import { TopicPicker } from '@/components/TopicPicker';
 import { Spacing } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/useThemeColors';
@@ -22,6 +23,7 @@ export default function OnboardingScreen() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const [isTourStep, setIsTourStep] = useState(false);
 
   useEffect(() => {
     load();
@@ -49,6 +51,8 @@ export default function OnboardingScreen() {
     }
   };
 
+  if (isTourStep) return <OnboardingTour onFinish={getStarted} />;
+
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -69,11 +73,11 @@ export default function OnboardingScreen() {
       </ScrollView>
       <Button
         mode="contained"
-        onPress={getStarted}
+        onPress={() => setIsTourStep(true)}
         style={[styles.cta, { marginBottom: Spacing.four + insets.bottom }]}
         testID="onboarding-cta"
       >
-        {strings.onboarding.cta}
+        {strings.onboarding.next}
       </Button>
     </View>
   );

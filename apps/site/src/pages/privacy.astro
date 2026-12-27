@@ -77,7 +77,15 @@ const description =
         </tr>
         <tr>
           <td>Your plan and daily usage counters</td>
-          <td>Everyone is currently on the free plan. The counters exist so the service can apply fair daily limits.</td>
+          <td>Whether you are on the free plan or TechTok Plus. The counters exist so the service can apply fair daily limits.</td>
+        </tr>
+        <tr>
+          <td>If you subscribe to TechTok Plus: the subscription product, its expiry date, and the Google Play purchase token</td>
+          <td>
+            Lets the service confirm with Google Play that your subscription is active and unlock
+            Plus on your account. TechTok never sees your card or bank details; payment is handled
+            entirely by Google Play.
+          </td>
         </tr>
       </tbody>
     </table>
@@ -119,6 +127,14 @@ const description =
         <tr>
           <td>Google</td>
           <td>Sign-in. Google confirms who you are and provides your email and name. Google's own privacy policy governs your Google account.</td>
+        </tr>
+        <tr>
+          <td>Google Play</td>
+          <td>
+            Subscription payments and billing. Google collects and processes your payment details
+            under its own privacy policy. TechTok's server sends Google the purchase token to check
+            the subscription's status, and stores only the result described above.
+          </td>
         </tr>
         <tr>
           <td>Amazon Web Services</td>
@@ -191,7 +207,8 @@ const description =
   <div class="callout">
     <p>
       <strong>Deleting your account</strong> removes your record and your entire reading history and
-      bookmarks. See <a href={withBase('delete-account/')}>how to delete your account</a> — it works
+      bookmarks, including the stored subscription record. It does not cancel a Google Play
+      subscription: cancel that in the Play Store's subscriptions list. See <a href={withBase('delete-account/')}>how to delete your account</a> — it works
       from inside the app, and also by email if you have already uninstalled it.
     </p>
   </div>
@@ -211,7 +228,5 @@ const description =
 
   <p>
     If what the app stores ever changes, this page changes with it, and the date at the top moves.
-    Paid subscriptions are planned but not yet available; when they arrive, this page will be updated
-    before they go live.
   </p>
 </Document>

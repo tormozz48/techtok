@@ -35,7 +35,8 @@ them. The Postgres columns behind both are DESIGN §6's `users`/`user_reads`/
 | App info and performance | Diagnostics | **Yes** (Sentry device context + 10%-sampled performance traces) | No — service provider | App functionality | No |
 | App info and performance | Other performance data | **Yes** (Sentry transaction/span timings) | No — service provider | App functionality | No |
 | Device or other IDs | Device or other IDs | **Yes** — `EAS-Client-ID`, a random per-install UUID sent to Expo on every update check (`expo-eas-client`). The pre-D68 anonymous `X-Device-Id` is still gone; this is a different, SDK-generated identifier | No — service provider | App functionality (OTA update delivery) | No |
-| Financial info | Any | **No** — no payment code exists yet (D75; lands in phase 21) | — | — | — |
+| Financial info | Purchase history | **Yes** — the Plus subscription (D106/D107, live since the phase 21 server and mobile halves). Payment itself is handled entirely by Google Play; the app never sees card or bank details. TechTok's server stores only the entitlement row (`user_entitlements`: plan, source, `product_id`, Play `purchase_token`, `expires_at`, `verified_at`), written by `POST /v1/billing/play/verify` after verifying the token against the Play Developer API | No — Google Play is the payment processor and receives nothing from TechTok that it did not already hold | App functionality (unlocking Plus), account management | No — only for users who subscribe |
+| Financial info | Payment info, credit score, other | **No** — card numbers and bank details never reach the app or TechTok's servers | — | — | — |
 | Location | Any | **No** | — | — | — |
 | Web browsing | Any | **No** — `Read original` hands off to the OS/in-app browser; TechTok's own servers never see that request | — | — | — |
 | Messages | Any | **No** | — | — | — |
@@ -106,9 +107,9 @@ specific to the deleted user in the first place.
 
 ## Recheck triggers
 
-- Phase 21 (Play Billing) adds financial/purchase data — **this table's
-  "Financial info: No" row must flip**, and the row's rationale note about
-  "no payment code exists yet" stops being true.
+- Phase 21 (Play Billing) is now in the code: the **Financial info → Purchase
+  history** row above is **Yes**. Re-check it if `user_entitlements` gains a
+  field or the verify route starts storing anything beyond the entitlement row.
 - Phase 22 (extended compact) adds a fair-use counter on `UserRecord` — likely
   falls under the existing "App activity" row, but re-read it against
   `entitlement.types.ts`'s `FairUse` shape once it exists.

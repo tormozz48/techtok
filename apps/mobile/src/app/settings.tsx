@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Language, Topic } from '@techtok/shared';
 import { Link, router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { List, Switch } from 'react-native-paper';
 import { fetchSources } from '@/api/client';
 import { useEntitlementQuery } from '@/api/useEntitlementQuery';
@@ -10,19 +10,24 @@ import { BuildInfo } from '@/components/BuildInfo';
 import { LanguagePicker } from '@/components/LanguagePicker';
 import { SelectableList } from '@/components/SelectableList';
 import { TopicPicker } from '@/components/TopicPicker';
+import { PLAY_STORE_URL, PRIVACY_POLICY_URL } from '@/constants/links';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { useStrings } from '@/i18n/useStrings';
 import { logError, serializeError } from '@/state/eventsQueue';
 import { useHapticsStore } from '@/state/hapticsStore';
 import { useLanguageStore } from '@/state/languageStore';
 import { useMutedSourcesStore } from '@/state/mutedSourcesStore';
+import { type ThemeMode, useThemeStore } from '@/state/themeStore';
 import { useTopicsStore } from '@/state/topicsStore';
 import { createStyles } from './settings.styles';
+
+const THEME_MODES: readonly ThemeMode[] = ['system', 'light', 'dark'];
 
 export default function SettingsScreen() {
   const queryClient = useQueryClient();
   const { topics, isLoading, load, setTopics } = useTopicsStore();
   const { language, setLanguage } = useLanguageStore();
+  const { mode, setMode } = useThemeStore();
   const { enabled: hapticsEnabled, setEnabled: setHapticsEnabled } = useHapticsStore();
   const {
     mutedSources,
@@ -79,9 +84,30 @@ export default function SettingsScreen() {
     }
   };
 
+  const themeLabel = (themeMode: ThemeMode) =>
+    ({
+      system: strings.settings.themeSystem,
+      light: strings.settings.themeLight,
+      dark: strings.settings.themeDark,
+    })[themeMode];
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.sectionTitle}>{strings.settings.languageSectionTitle}</Text>
+      <Text style={styles.sectionTitle}>{strings.settings.themeSectionTitle}</Text>
+      <SelectableList
+        items={THEME_MODES}
+        isSelected={(themeMode) => mode === themeMode}
+        label={themeLabel}
+        onSelect={setMode}
+        rowStyle={styles.row}
+        rowSelectedStyle={styles.rowSelected}
+        rowTextStyle={styles.rowText}
+        checkIconColor={colors.text}
+        testIDPrefix="settings-theme"
+      />
+      <Text style={[styles.sectionTitle, styles.sectionTitleSpaced]}>
+        {strings.settings.languageSectionTitle}
+      </Text>
       <LanguagePicker language={language} onChange={applyLanguage} />
       <List.Item
         title={strings.settings.hapticsLabel}
@@ -118,6 +144,22 @@ export default function SettingsScreen() {
           testID="settings-account-link"
         />
       </Link>
+      <List.Item
+        title={strings.settings.rateLabel}
+        titleStyle={styles.rowText}
+        style={styles.row}
+        right={(props) => <List.Icon {...props} icon="star-outline" color={colors.text} />}
+        onPress={() => openLink(PLAY_STORE_URL)}
+        testID="settings-rate-link"
+      />
+      <List.Item
+        title={strings.settings.privacyLabel}
+        titleStyle={styles.rowText}
+        style={styles.row}
+        right={(props) => <List.Icon {...props} icon="open-in-new" color={colors.text} />}
+        onPress={() => openLink(PRIVACY_POLICY_URL)}
+        testID="settings-privacy-link"
+      />
       <Link href="/paywall" asChild>
         <List.Item
           title={strings.paywall.title}
@@ -178,4 +220,8 @@ export default function SettingsScreen() {
       </View>
     </ScrollView>
   );
+}
+
+function openLink(url: string) {
+  Linking.openURL(url).catch((error) => logError('openLink failed', serializeError(error), error));
 }

@@ -1,8 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 import { Button } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PRIVACY_POLICY_URL } from '@/constants/links';
 import { Spacing } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { useStrings } from '@/i18n/useStrings';
@@ -52,6 +53,14 @@ export default function AuthScreen() {
         style={[styles.cta, { marginBottom: Spacing.four + insets.bottom }]}
       >
         {isSigningIn ? strings.auth.signingIn : strings.auth.signInCta}
+      </Button>
+      <Button
+        compact
+        onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => undefined)}
+        style={{ marginBottom: insets.bottom }}
+        testID="auth-privacy-link"
+      >
+        {strings.settings.privacyLabel}
       </Button>
     </View>
   );

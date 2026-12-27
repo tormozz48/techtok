@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Language, Topic } from '@techtok/shared';
 import { Link, router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { List, Switch } from 'react-native-paper';
 import { fetchSources } from '@/api/client';
 import { useEntitlementQuery } from '@/api/useEntitlementQuery';
@@ -10,6 +10,7 @@ import { BuildInfo } from '@/components/BuildInfo';
 import { LanguagePicker } from '@/components/LanguagePicker';
 import { SelectableList } from '@/components/SelectableList';
 import { TopicPicker } from '@/components/TopicPicker';
+import { PLAY_STORE_URL, PRIVACY_POLICY_URL } from '@/constants/links';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { useStrings } from '@/i18n/useStrings';
 import { logError, serializeError } from '@/state/eventsQueue';
@@ -143,6 +144,22 @@ export default function SettingsScreen() {
           testID="settings-account-link"
         />
       </Link>
+      <List.Item
+        title={strings.settings.rateLabel}
+        titleStyle={styles.rowText}
+        style={styles.row}
+        right={(props) => <List.Icon {...props} icon="star-outline" color={colors.text} />}
+        onPress={() => openLink(PLAY_STORE_URL)}
+        testID="settings-rate-link"
+      />
+      <List.Item
+        title={strings.settings.privacyLabel}
+        titleStyle={styles.rowText}
+        style={styles.row}
+        right={(props) => <List.Icon {...props} icon="open-in-new" color={colors.text} />}
+        onPress={() => openLink(PRIVACY_POLICY_URL)}
+        testID="settings-privacy-link"
+      />
       <Link href="/paywall" asChild>
         <List.Item
           title={strings.paywall.title}
@@ -203,4 +220,8 @@ export default function SettingsScreen() {
       </View>
     </ScrollView>
   );
+}
+
+function openLink(url: string) {
+  Linking.openURL(url).catch((error) => logError('openLink failed', serializeError(error), error));
 }

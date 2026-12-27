@@ -17,6 +17,7 @@ import {
   techtokNavigationLightTheme,
 } from '@/constants/paperTheme';
 import { ONE_DAY_MS } from '@/constants/time';
+import { useOnboardingRedirect } from '@/hooks/useOnboardingRedirect';
 import { useStrings } from '@/i18n/useStrings';
 import { useAuthStore } from '@/state/authStore';
 import { startEventsQueueFlushing } from '@/state/eventsQueue';
@@ -49,6 +50,7 @@ function RootLayout() {
   const [isHydrated, setIsHydrated] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const navigationRef = useNavigationContainerRef();
+  useOnboardingRedirect(isHydrated && authStatus === 'signedIn');
 
   useEffect(() => {
     navigationIntegration.registerNavigationContainer(navigationRef);
